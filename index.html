@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>阶跃星辰 Pre-IPO 投资收益计算器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary:    #1a1a2e;
+    --bg-secondary:  #16213e;
+    --bg-card:       #0f3460;
+    --bg-card-alt:   #1a2a4a;
+    --bg-card-dark:  #0d2137;
+    --accent-blue:   #4fc3f7;
+    --accent-gold:   #f0a500;
+    --accent-gold-light: #ffd54f;
+    --positive:      #66bb6a;
+    --positive-light:#a5d6a7;
+    --negative:      #ef5350;
+    --negative-light:#ef9a9a;
+    --neutral:       #90a4ae;
+    --text-primary:  #e8eaf6;
+    --text-secondary:#b0bec5;
+    --text-muted:    #78909c;
+    --border:        rgba(79,195,247,0.15);
+    --border-gold:   rgba(240,165,0,0.3);
+    --shadow:        0 4px 20px rgba(0,0,0,0.4);
+    --radius:        12px;
+    --radius-sm:     8px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans SC', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ══════════════════ HEADER ══════════════════ */
+  .header {
+    background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-card-dark) 100%);
+    border-bottom: 1px solid var(--border-gold);
+    padding: 28px 24px 22px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(240,165,0,.08) 0%, transparent 65%);
+    pointer-events: none;
+  }
+  .header-badge {
+    display: inline-block;
+    background: rgba(240,165,0,.12);
+    border: 1px solid var(--border-gold);
+    color: var(--accent-gold);
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase;
+    padding: 3px 14px; border-radius: 20px;
+    margin-bottom: 14px;
+  }
+  .header h1 {
+    font-size: clamp(20px, 4vw, 30px);
+    font-weight: 700; letter-spacing: 1px; margin-bottom: 6px;
+  }
+  .header h1 em { font-style: normal; color: var(--accent-gold); }
+  .header .subtitle {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; color: var(--text-muted);
+    letter-spacing: 3px; text-transform: uppercase;
+  }
+
+  /* ══════════════════ LAYOUT ══════════════════ */
+  .container {
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 24px 20px 60px;
+  }
+  .main-grid {
+    display: grid;
+    grid-template-columns: 390px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+
+  .right-col { display: flex; flex-direction: column; gap: 20px; }
+
+  /* ══════════════════ CARDS ══════════════════ */
+  .card {
+    background: var(--bg-card-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent-blue), transparent);
+    opacity: .5;
+  }
+  .card.gold-top::before {
+    background: linear-gradient(90deg, transparent, var(--accent-gold), transparent);
+    opacity: .8;
+  }
+
+  .card-title {
+    font-size: 11px; font-weight: 700; letter-spacing: 2.5px;
+    text-transform: uppercase; color: var(--accent-blue);
+    margin-bottom: 18px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title.gold { color: var(--accent-gold); }
+  .card-title::before {
+    content: ''; display: inline-block;
+    width: 3px; height: 14px;
+    background: var(--accent-blue); border-radius: 2px; flex-shrink: 0;
+  }
+  .card-title.gold::before { background: var(--accent-gold); }
+
+  /* ══════════════════ INPUTS ══════════════════ */
+  .input-group { margin-bottom: 16px; }
+  .input-group:last-child { margin-bottom: 0; }
+
+  .input-label {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 12px; color: var(--text-secondary); font-weight: 500;
+    margin-bottom: 7px;
+  }
+  .input-label .hint { color: var(--text-muted); font-size: 11px; }
+
+  .input-row { display: flex; gap: 10px; align-items: center; }
+
+  input[type="number"] {
+    background: var(--bg-card-dark);
+    border: 1px solid rgba(79,195,247,.2);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px; font-weight: 500;
+    padding: 8px 12px; width: 100%;
+    transition: border-color .2s, box-shadow .2s;
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  input[type="number"]:focus {
+    outline: none;
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 3px rgba(79,195,247,.1);
+  }
+  .num-sm { width: 88px; flex-shrink: 0; }
+
+  /* Range slider */
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    flex: 1; height: 4px;
+    background: var(--bg-card-dark); border-radius: 2px; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--accent-blue); cursor: pointer;
+    box-shadow: 0 0 6px rgba(79,195,247,.5);
+    transition: transform .15s, box-shadow .15s;
+  }
+  input[type="range"]:hover::-webkit-slider-thumb {
+    transform: scale(1.25);
+    box-shadow: 0 0 12px rgba(79,195,247,.7);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 16px; height: 16px; border-radius: 50%; border: none;
+    background: var(--accent-blue); cursor: pointer;
+    box-shadow: 0 0 6px rgba(79,195,247,.5);
+  }
+  .slider-labels {
+    display: flex; justify-content: space-between;
+    font-size: 10px; color: var(--text-muted); margin-top: 3px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Toggle */
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .toggle-text { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+  .toggle-sub  { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .toggle-sw { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+  .toggle-sw input { display: none; }
+  .toggle-track {
+    position: absolute; inset: 0;
+    background: var(--bg-card-dark);
+    border: 1px solid rgba(79,195,247,.2); border-radius: 12px;
+    cursor: pointer; transition: background .25s, border-color .25s;
+  }
+  .toggle-track::after {
+    content: ''; position: absolute;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--text-muted);
+    top: 2px; left: 2px;
+    transition: transform .25s, background .25s;
+  }
+  .toggle-sw input:checked + .toggle-track {
+    background: rgba(79,195,247,.15); border-color: var(--accent-blue);
+  }
+  .toggle-sw input:checked + .toggle-track::after {
+    transform: translateX(20px); background: var(--accent-blue);
+  }
+
+  .divider { height: 1px; background: var(--border); margin: 14px 0; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 480px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* IPO center guide */
+  .ipo-wrap { position: relative; }
+  .ipo-guide {
+    position: absolute; left: 50%; top: -6px; bottom: -6px;
+    width: 1px; background: rgba(79,195,247,.3); pointer-events: none;
+  }
+  .ipo-guide::after {
+    content: '0';
+    position: absolute; bottom: -16px; left: 50%; transform: translateX(-50%);
+    font-size: 10px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ══════════════════ KEY METRICS ══════════════════ */
+  .kpi-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    margin-bottom: 12px;
+  }
+  @media (max-width: 560px) { .kpi-row { grid-template-columns: 1fr; } }
+
+  .kpi-card {
+    background: var(--bg-card-dark);
+    border: 1px solid var(--border-gold);
+    border-radius: var(--radius-sm);
+    padding: 16px 12px; text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .kpi-card::before {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent-gold), transparent);
+    opacity: .4;
+  }
+  .kpi-label {
+    font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--accent-gold); margin-bottom: 8px; font-weight: 600;
+  }
+  .kpi-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(22px, 3.5vw, 34px); font-weight: 700; line-height: 1;
+  }
+  .kpi-sub { font-size: 10px; color: var(--text-muted); margin-top: 6px; }
+
+  /* ══════════════════ RESULT GRID ══════════════════ */
+  .results-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+  }
+  @media (max-width: 560px) { .results-grid { grid-template-columns: 1fr; } }
+
+  .r-item {
+    background: var(--bg-card-dark);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 13px 15px;
+    transition: border-color .3s;
+  }
+  .r-item:hover { border-color: rgba(79,195,247,.3); }
+  .r-item.hl { border-color: var(--border-gold); background: rgba(240,165,0,.04); }
+
+  .r-label { font-size: 11px; color: var(--text-muted); margin-bottom: 5px; }
+  .r-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 20px; font-weight: 700; line-height: 1.1;
+  }
+  .r-val.lg { font-size: 26px; }
+  .r-sub { font-size: 10px; color: var(--text-muted); margin-top: 4px; font-family: 'JetBrains Mono', monospace; }
+
+  .pos { color: var(--positive); }
+  .neg { color: var(--negative); }
+  .neu { color: var(--accent-blue); }
+  .gld { color: var(--accent-gold); }
+
+  /* Fee breakdown strip */
+  .fee-strip {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px; margin-top: 12px;
+    padding: 12px 14px;
+    background: var(--bg-card-dark); border-radius: var(--radius-sm);
+    font-size: 11px; color: var(--text-muted);
+  }
+  .fee-strip-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600; font-size: 14px;
+    margin: 3px 0 2px;
+  }
+  .fee-strip-unit { font-size: 10px; }
+
+  /* ══════════════════ BENCHMARK CHART ══════════════════ */
+  .bench-item {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 11px;
+  }
+  .bench-item:last-child { margin-bottom: 0; }
+  .bench-name {
+    font-size: 12px; color: var(--text-secondary);
+    width: 80px; flex-shrink: 0; text-align: right;
+  }
+  .bench-track {
+    flex: 1; height: 28px; background: var(--bg-card-dark);
+    border-radius: 4px; position: relative; overflow: visible;
+  }
+  .bench-bar {
+    height: 100%; border-radius: 4px; position: relative;
+    display: flex; align-items: center;
+    transition: width .6s cubic-bezier(.4,0,.2,1);
+    min-width: 2px;
+  }
+  .bench-bar-lbl {
+    position: absolute; right: 8px;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    font-weight: 600; color: rgba(255,255,255,.9); white-space: nowrap;
+  }
+  .bench-num {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--text-muted); width: 58px; flex-shrink: 0; text-align: right;
+  }
+  /* Target line */
+  .target-line {
+    position: absolute; top: -8px; bottom: -8px;
+    width: 3px; border-radius: 2px;
+    background: var(--accent-gold);
+    box-shadow: 0 0 8px rgba(240,165,0,.8);
+    z-index: 10; pointer-events: none;
+    transition: left .6s cubic-bezier(.4,0,.2,1);
+  }
+  .target-line::before {
+    content: '目标';
+    position: absolute; top: -18px; left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px; color: var(--accent-gold); font-weight: 700;
+    white-space: nowrap;
+  }
+  .target-line::after {
+    content: '';
+    position: absolute; top: -5px; left: 50%;
+    transform: translateX(-50%);
+    border: 4px solid transparent;
+    border-top: 5px solid var(--accent-gold);
+  }
+
+  .bench-legend {
+    display: flex; gap: 18px; margin-top: 14px; flex-wrap: wrap;
+  }
+  .leg-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-muted); }
+  .leg-dot { width: 12px; height: 12px; border-radius: 2px; flex-shrink: 0; }
+
+  /* ══════════════════ SCENARIO TABLE ══════════════════ */
+  .scenario-wrap { overflow-x: auto; }
+  .scenario-tbl {
+    width: 100%; border-collapse: separate; border-spacing: 4px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  }
+  .scenario-tbl th {
+    background: var(--bg-card-dark); color: var(--text-muted);
+    font-size: 11px; font-weight: 600; letter-spacing: .5px;
+    padding: 8px 10px; border-radius: 4px; text-align: center;
+    white-space: nowrap;
+  }
+  .scenario-tbl th.lh { text-align: left; color: var(--text-secondary); }
+  .scenario-tbl td {
+    padding: 10px 12px; border-radius: 6px; text-align: center;
+    transition: transform .15s; cursor: default;
+  }
+  .scenario-tbl td:hover { transform: scale(1.03); }
+  .scenario-tbl td.rl {
+    background: var(--bg-card-dark); color: var(--text-secondary);
+    font-size: 11px; text-align: left; padding-left: 10px;
+  }
+
+  .c-rate { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+  .c-irr  { font-size: 10px; opacity: .85; }
+
+  .ce { background: rgba(102,187,106,.22); border: 1px solid rgba(102,187,106,.45); }
+  .cg { background: rgba(102,187,106,.11); border: 1px solid rgba(102,187,106,.28); }
+  .cn { background: rgba(144,164,174,.10); border: 1px solid rgba(144,164,174,.22); }
+  .cb { background: rgba(239, 83, 80,.10); border: 1px solid rgba(239, 83, 80,.28); }
+  .ct { background: rgba(239, 83, 80,.22); border: 1px solid rgba(239, 83, 80,.45); }
+
+  .ce .c-rate, .ce .c-irr { color: #a5d6a7; }
+  .cg .c-rate, .cg .c-irr { color: var(--positive); }
+  .cn .c-rate, .cn .c-irr { color: var(--neutral); }
+  .cb .c-rate, .cb .c-irr { color: var(--negative); }
+  .ct .c-rate, .ct .c-irr { color: #ef9a9a; }
+
+  .current-cell { outline: 2px solid var(--accent-gold); outline-offset: -2px; }
+
+  .scenario-note {
+    font-size: 11px; color: var(--text-muted); margin-top: 10px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .scenario-note::before { content: '▣'; color: var(--accent-gold); font-size: 10px; }
+
+  /* ══════════════════ FOOTER NOTE ══════════════════ */
+  .disclaimer {
+    margin-top: 24px; padding: 14px 18px;
+    background: rgba(255,255,255,.025);
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    font-size: 11px; color: var(--text-muted); line-height: 1.9;
+  }
+  .disclaimer strong { color: var(--text-secondary); }
+
+  /* ══════════════════ SCROLLBAR ══════════════════ */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg-primary); }
+  ::-webkit-scrollbar-thumb { background: rgba(79,195,247,.2); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(79,195,247,.4); }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ HEADER ═══════════ -->
+<div class="header">
+  <div class="header-badge">Pre-IPO Investment Analysis</div>
+  <h1>阶跃星辰 <em>Pre-IPO</em> 投资收益计算器</h1>
+  <div class="subtitle">Step Fun Investment Return Calculator</div>
+</div>
+
+<!-- ═══════════ MAIN ═══════════ -->
+<div class="container">
+  <div class="main-grid">
+
+    <!-- ░░░░░░░░░ LEFT — Inputs ░░░░░░░░░ -->
+    <div style="display:flex;flex-direction:column;gap:20px;">
+
+      <!-- ── Investment Parameters ── -->
+      <div class="card">
+        <div class="card-title">投资参数</div>
+
+        <!-- 投入金额 -->
+        <div class="input-group">
+          <div class="input-label">
+            <span>投入金额</span>
+            <span class="hint">万元人民币</span>
+          </div>
+          <input type="number" id="investment" value="100" min="1" step="10">
+        </div>
+
+        <!-- 进入估值 -->
+        <div class="input-group">
+          <div class="input-label">
+            <span>进入估值</span>
+            <span class="hint" id="lbl-entry">60 亿美元</span>
+          </div>
+          <div class="input-row">
+            <input type="range" id="entry-s" min="40" max="100" step="1" value="60">
+            <input type="number" id="entry-n" value="60" min="40" max="100" step="1" class="num-sm">
+          </div>
+          <div class="slider-labels"><span>40</span><span>100 亿 USD</span></div>
+        </div>
+
+        <!-- 目标市值 -->
+        <div class="input-group">
+          <div class="input-label">
+            <span>目标上市市值</span>
+            <span class="hint" id="lbl-cap">2000 亿港币</span>
+          </div>
+          <div class="input-row">
+            <input type="range" id="cap-s" min="500" max="5000" step="50" value="2000">
+            <input type="number" id="cap-n" value="2000" min="500" max="5000" step="50" class="num-sm">
+          </div>
+          <div class="slider-labels"><span>500</span><span>5000 亿 HKD</span></div>
+        </div>
+
+        <!-- 周期 -->
+        <div class="input-group">
+          <div class="input-label">
+            <span>投资到退出周期</span>
+            <span class="hint" id="lbl-period">12 个月</span>
+          </div>
+          <div class="input-row">
+            <input type="range" id="period-s" min="6" max="24" step="1" value="12">
+            <input type="number" id="period-n" value="12" min="6" max="24" step="1" class="num-sm">
+          </div>
+          <div class="slider-labels"><span>6</span><span>24 个月</span></div>
+        </div>
+
+        <!-- IPO折价 -->
+        <div class="input-group">
+          <div class="input-label">
+            <span>IPO 折价率</span>
+            <span class="hint" id="lbl-ipo">0%</span>
+          </div>
+          <div class="ipo-wrap">
+            <div class="ipo-guide"></div>
+            <div class="input-row">
+              <input type="range" id="ipo-s" min="-30" max="30" step="1" value="0">
+              <input type="number" id="ipo-n" value="0" min="-30" max="30" step="1" class="num-sm">
+            </div>
+          </div>
+          <div class="slider-labels"><span>-30% 破发</span><span>+30% 上涨</span></div>
+        </div>
+
+        <!-- 锁定期 -->
+        <div class="input-group" style="margin-top:18px;">
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-text">是否有锁定期</div>
+              <div class="toggle-sub">开启后退出周期自动延长 6 个月</div>
+            </div>
+            <label class="toggle-sw">
+              <input type="checkbox" id="lockup">
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Fees & FX ── -->
+      <div class="card">
+        <div class="card-title">费用 &amp; 汇率</div>
+
+        <div class="two-col">
+          <div class="input-group">
+            <div class="input-label"><span>USD/CNY 汇率</span></div>
+            <input type="number" id="usd-cny" value="7.25" min="5" max="10" step="0.01">
+          </div>
+          <div class="input-group">
+            <div class="input-label"><span>HKD/CNY 汇率</span></div>
+            <input type="number" id="hkd-cny" value="0.92" min="0.7" max="1.2" step="0.001">
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="two-col">
+          <div class="input-group">
+            <div class="input-label">
+              <span>基金管理费率</span>
+              <span class="hint">% / 年</span>
+            </div>
+            <input type="number" id="mgmt-fee" value="2" min="0" max="5" step="0.1">
+          </div>
+          <div class="input-group">
+            <div class="input-label">
+              <span>基金业绩报酬</span>
+              <span class="hint">% 超额</span>
+            </div>
+            <input type="number" id="perf-fee" value="20" min="0" max="50" step="1">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ░░░░░░░░░ RIGHT — Outputs ░░░░░░░░░ -->
+    <div class="right-col">
+
+      <!-- KPI Heroes -->
+      <div class="card gold-top">
+        <div class="card-title gold">核心收益指标</div>
+        <div class="kpi-row">
+          <div class="kpi-card">
+            <div class="kpi-label">净收益率</div>
+            <div class="kpi-val" id="kpi-net">—</div>
+            <div class="kpi-sub">扣除全部费用</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">年化 IRR</div>
+            <div class="kpi-val" id="kpi-irr">—</div>
+            <div class="kpi-sub">复利年化收益率</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">净利润</div>
+            <div class="kpi-val" id="kpi-profit">—</div>
+            <div class="kpi-sub">万元人民币</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detail Results -->
+      <div class="card">
+        <div class="card-title">详细计算结果</div>
+        <div class="results-grid">
+
+          <div class="r-item">
+            <div class="r-label">进入估值换算（亿港币）</div>
+            <div class="r-val neu" id="r-entry-hkd">—</div>
+            <div class="r-sub" id="r-entry-hkd-s">—</div>
+          </div>
+
+          <div class="r-item">
+            <div class="r-label">目标市值 / 进入估值 倍数</div>
+            <div class="r-val gld" id="r-multiple">—</div>
+            <div class="r-sub" id="r-multiple-s">—</div>
+          </div>
+
+          <div class="r-item">
+            <div class="r-label">毛收益率（含 IPO 折价）</div>
+            <div class="r-val" id="r-gross">—</div>
+            <div class="r-sub" id="r-gross-s">—</div>
+          </div>
+
+          <div class="r-item">
+            <div class="r-label">扣除管理费后收益率</div>
+            <div class="r-val" id="r-after-mgmt">—</div>
+            <div class="r-sub" id="r-after-mgmt-s">—</div>
+          </div>
+
+          <div class="r-item hl">
+            <div class="r-label">净收益率（扣除业绩报酬）</div>
+            <div class="r-val lg" id="r-net">—</div>
+            <div class="r-sub" id="r-net-s">—</div>
+          </div>
+
+          <div class="r-item hl">
+            <div class="r-label">年化收益率（IRR）</div>
+            <div class="r-val lg" id="r-irr">—</div>
+            <div class="r-sub" id="r-irr-s">—</div>
+          </div>
+
+          <div class="r-item">
+            <div class="r-label">净利润金额（万元）</div>
+            <div class="r-val" id="r-profit">—</div>
+            <div class="r-sub" id="r-profit-s">—</div>
+          </div>
+
+          <div class="r-item">
+            <div class="r-label">总退出金额（万元）</div>
+            <div class="r-val" id="r-exit">—</div>
+            <div class="r-sub" id="r-exit-s">—</div>
+          </div>
+        </div>
+
+        <!-- Fee strip -->
+        <div class="fee-strip">
+          <div>
+            <div style="color:var(--text-secondary);margin-bottom:2px;">管理费</div>
+            <div class="fee-strip-val neg" id="fs-mgmt">—</div>
+            <div class="fee-strip-unit">万元</div>
+          </div>
+          <div>
+            <div style="color:var(--text-secondary);margin-bottom:2px;">业绩报酬</div>
+            <div class="fee-strip-val neg" id="fs-perf">—</div>
+            <div class="fee-strip-unit">万元</div>
+          </div>
+          <div>
+            <div style="color:var(--text-secondary);margin-bottom:2px;">总退出周期</div>
+            <div class="fee-strip-val neu" id="fs-months">—</div>
+            <div class="fee-strip-unit">个月</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Benchmark Chart -->
+      <div class="card">
+        <div class="card-title">同类参照市值对比（亿港币）</div>
+        <div id="bench-chart"></div>
+        <div class="bench-legend">
+          <div class="leg-item">
+            <div class="leg-dot" style="background:#4fc3f7;"></div>
+            AI 独角兽参照市值
+          </div>
+          <div class="leg-item">
+            <div class="leg-dot" style="background:var(--accent-gold);width:3px;height:14px;border-radius:1px;"></div>
+            目标市值（当前设定）
+          </div>
+        </div>
+      </div>
+
+      <!-- Scenario Matrix -->
+      <div class="card">
+        <div class="card-title">情景分析矩阵（净收益率 / 年化 IRR）</div>
+        <div class="scenario-wrap">
+          <table class="scenario-tbl">
+            <thead>
+              <tr>
+                <th class="lh">市值 ╲ 周期</th>
+                <th>最短 9 个月</th>
+                <th>基准 12 个月</th>
+                <th>最长 18 个月</th>
+              </tr>
+            </thead>
+            <tbody id="scenario-body"></tbody>
+          </table>
+        </div>
+        <div class="scenario-note">金框高亮 = 当前参数最近匹配的情景</div>
+      </div>
+
+      <!-- Disclaimer -->
+      <div class="disclaimer">
+        <strong>风险提示：</strong>本计算器仅供参考，不构成任何投资建议。Pre-IPO 投资存在较高风险，包括但不限于：上市时间不确定、上市估值可能低于预期、流动性风险、汇率波动风险等。实际收益可能与测算结果存在重大差异。投资前请充分了解相关风险，并咨询专业投资顾问。过往业绩不代表未来表现。
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ JAVASCRIPT ═══════════ -->
+<script>
+/* ── Benchmark reference data ── */
+const BENCHMARKS = [
+  { name: '智谱 AI',   val: 2500, color: '#5c6bc0' },
+  { name: 'MiniMax',  val: 2000, color: '#42a5f5' },
+  { name: '月之暗面', val: 1500, color: '#26c6da' },
+  { name: '百川智能', val: 1000, color: '#26a69a' },
+];
+
+/* ── Scenario matrix axes ── */
+const S_CAPS   = [3000, 2000, 1000];
+const S_MONTHS = [9, 12, 18];
+const S_ROW_LABELS = ['乐观 3000亿', '基准 2000亿', '悲观 1000亿'];
+
+/* ── Helpers ── */
+const $  = id => document.getElementById(id);
+const pct = (v, d=1) => (v >= 0 ? '+' : '') + v.toFixed(d) + '%';
+const colorOf = v => v > 0 ? 'pos' : v < 0 ? 'neg' : 'neu';
+function setColor(el, v) {
+  el.className = el.className.replace(/\b(pos|neg|neu|gld)\b/g, '') + ' ' + colorOf(v);
+}
+
+/* ── Core calculation ── */
+function compute(p) {
+  const totalMonths = p.months + (p.lockup ? 6 : 0);
+
+  // Entry valuation in HKD (亿)
+  const entryHKD = p.entryUSD * p.usdCny / p.hkdCny;
+
+  // Ownership fraction
+  const investCNY  = p.invest * 1e4;                   // 万元 → 元
+  const entryCNY   = p.entryUSD * 1e8 * p.usdCny;      // 亿USD → 元
+  const ownership  = investCNY / entryCNY;
+
+  // Exit value (万元 CNY) — before IPO adj
+  const exitRaw    = p.targetHKD * 1e4 * p.hkdCny * ownership;
+  const exitVal    = exitRaw * (1 + p.ipoDisc / 100);
+
+  // Returns
+  const grossRet   = (exitVal - p.invest) / p.invest * 100;
+
+  // Fees (invest in 万元)
+  const mgmtFee    = p.invest * (p.mgmtRate / 100) * (totalMonths / 12);
+  const excessRet  = exitVal - p.invest - mgmtFee;
+  const perfFee    = excessRet > 0 ? excessRet * (p.perfRate / 100) : 0;
+
+  const netProfit  = exitVal - p.invest - mgmtFee - perfFee;
+  const netRet     = netProfit / p.invest * 100;
+  const afterMgmt  = (exitVal - p.invest - mgmtFee) / p.invest * 100;
+  const totalExit  = p.invest + netProfit;
+
+  // IRR
+  const irr = totalExit > 0
+    ? (Math.pow(totalExit / p.invest, 12 / totalMonths) - 1) * 100
+    : -100;
+
+  const multiple   = p.targetHKD / entryHKD;
+
+  return {
+    entryHKD, ownership, exitVal, grossRet,
+    mgmtFee, perfFee, netProfit, netRet, afterMgmt,
+    totalExit, irr, multiple, totalMonths
+  };
+}
+
+/* ── Slider ↔ Number sync ── */
+function linkSlider(sid, nid, lblId, fmt) {
+  const sl = $(sid), nm = $(nid);
+  function sync(val) {
+    sl.value = val; nm.value = val;
+    if (lblId) $(lblId).textContent = fmt(+val);
+    recalc();
+  }
+  sl.addEventListener('input', () => sync(sl.value));
+  nm.addEventListener('input', () => sync(nm.value));
+}
+
+linkSlider('entry-s',  'entry-n',  'lbl-entry',  v => v + ' 亿美元');
+linkSlider('cap-s',    'cap-n',    'lbl-cap',    v => v + ' 亿港币');
+linkSlider('period-s', 'period-n', 'lbl-period', v => v + ' 个月');
+linkSlider('ipo-s',    'ipo-n',    'lbl-ipo',    v => (v > 0 ? '+' : '') + v + '%');
+
+['investment','usd-cny','hkd-cny','mgmt-fee','perf-fee'].forEach(id =>
+  $(id).addEventListener('input', recalc)
+);
+$('lockup').addEventListener('change', recalc);
+
+/* ── Benchmark chart renderer ── */
+function renderBench(targetHKD) {
+  const wrap = $('bench-chart');
+  wrap.innerHTML = '';
+
+  const allVals = BENCHMARKS.map(b => b.val).concat(targetHKD);
+  const chartMax = Math.max(...allVals) * 1.18;
+
+  // Reference bars
+  BENCHMARKS.forEach(b => {
+    const row  = document.createElement('div'); row.className = 'bench-item';
+    const nm   = document.createElement('div'); nm.className  = 'bench-name'; nm.textContent = b.name;
+    const trk  = document.createElement('div'); trk.className = 'bench-track';
+    const bar  = document.createElement('div'); bar.className = 'bench-bar';
+    bar.style.width = (b.val / chartMax * 100).toFixed(2) + '%';
+    bar.style.background = `linear-gradient(90deg,${b.color}66,${b.color})`;
+    const lbl  = document.createElement('span'); lbl.className = 'bench-bar-lbl';
+    lbl.textContent = b.val.toLocaleString();
+    bar.appendChild(lbl);
+
+    // Target marker line overlaid
+    const mk   = document.createElement('div'); mk.className = 'target-line';
+    mk.style.left = (targetHKD / chartMax * 100).toFixed(2) + '%';
+
+    trk.appendChild(bar); trk.appendChild(mk);
+
+    const num  = document.createElement('div'); num.className = 'bench-num';
+    num.textContent = b.val + '亿';
+
+    row.appendChild(nm); row.appendChild(trk); row.appendChild(num);
+    wrap.appendChild(row);
+  });
+
+  // 阶跃星辰 target bar
+  const row  = document.createElement('div'); row.className = 'bench-item';
+  const nm   = document.createElement('div'); nm.className  = 'bench-name';
+  nm.style.cssText = 'color:var(--accent-gold);font-weight:700;';
+  nm.textContent = '阶跃星辰';
+  const trk  = document.createElement('div'); trk.className = 'bench-track';
+  const bar  = document.createElement('div'); bar.className = 'bench-bar';
+  bar.style.width = (targetHKD / chartMax * 100).toFixed(2) + '%';
+  bar.style.background = 'linear-gradient(90deg,rgba(240,165,0,.35),var(--accent-gold))';
+  bar.style.boxShadow = '0 0 12px rgba(240,165,0,.35)';
+  const lbl  = document.createElement('span'); lbl.className = 'bench-bar-lbl';
+  lbl.style.color = 'var(--accent-gold)'; lbl.textContent = targetHKD.toLocaleString();
+  bar.appendChild(lbl); trk.appendChild(bar);
+  const num  = document.createElement('div'); num.className = 'bench-num';
+  num.style.color = 'var(--accent-gold)'; num.textContent = targetHKD + '亿';
+  row.appendChild(nm); row.appendChild(trk); row.appendChild(num);
+  wrap.appendChild(row);
+}
+
+/* ── Scenario table renderer ── */
+function cellCls(netRet) {
+  if (netRet >= 150) return 'ce';
+  if (netRet >= 50)  return 'cg';
+  if (netRet >= 0)   return 'cn';
+  if (netRet >= -20) return 'cb';
+  return 'ct';
+}
+
+function renderScenario(baseP) {
+  const tbody = $('scenario-body');
+  tbody.innerHTML = '';
+
+  const nearestCap   = S_CAPS.reduce((a,b) => Math.abs(a - baseP.targetHKD) < Math.abs(b - baseP.targetHKD) ? a : b);
+  const nearestMonth = S_MONTHS.reduce((a,b) => Math.abs(a - baseP.months)    < Math.abs(b - baseP.months)    ? a : b);
+  const riMark = S_CAPS.indexOf(nearestCap);
+  const ciMark = S_MONTHS.indexOf(nearestMonth);
+
+  S_CAPS.forEach((cap, ri) => {
+    const tr = document.createElement('tr');
+    const tdl = document.createElement('td'); tdl.className = 'rl';
+    tdl.textContent = S_ROW_LABELS[ri];
+    tr.appendChild(tdl);
+
+    S_MONTHS.forEach((mo, ci) => {
+      const sp = { ...baseP, targetHKD: cap, months: mo };
+      const sr = compute(sp);
+      const td = document.createElement('td');
+      td.className = cellCls(sr.netRet);
+      if (ri === riMark && ci === ciMark) td.classList.add('current-cell');
+      td.innerHTML = `<div class="c-rate">${pct(sr.netRet)}</div><div class="c-irr">IRR ${pct(sr.irr)}</div>`;
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+}
+
+/* ── Master recalc ── */
+function recalc() {
+  const p = {
+    invest:    +$('investment').value || 100,
+    entryUSD:  +$('entry-n').value    || 60,
+    targetHKD: +$('cap-n').value      || 2000,
+    months:    +$('period-n').value   || 12,
+    usdCny:    +$('usd-cny').value    || 7.25,
+    hkdCny:    +$('hkd-cny').value    || 0.92,
+    mgmtRate:  +$('mgmt-fee').value   || 2,
+    perfRate:  +$('perf-fee').value   || 20,
+    lockup:    $('lockup').checked,
+    ipoDisc:   +$('ipo-n').value      || 0,
+  };
+  if (!p.invest || !p.entryUSD || !p.targetHKD || !p.usdCny || !p.hkdCny) return;
+
+  const r = compute(p);
+
+  /* KPI row */
+  const kpiNet = $('kpi-net');
+  kpiNet.textContent = pct(r.netRet);
+  kpiNet.style.color = r.netRet >= 0 ? 'var(--positive)' : 'var(--negative)';
+
+  const kpiIrr = $('kpi-irr');
+  kpiIrr.textContent = pct(r.irr);
+  kpiIrr.style.color = r.irr >= 0 ? 'var(--positive)' : 'var(--negative)';
+
+  const kpiProfit = $('kpi-profit');
+  kpiProfit.textContent = r.netProfit.toFixed(1);
+  kpiProfit.style.color = r.netProfit >= 0 ? 'var(--positive)' : 'var(--negative)';
+
+  /* Detail grid */
+  $('r-entry-hkd').textContent   = r.entryHKD.toFixed(1);
+  $('r-entry-hkd-s').textContent = `USD ${p.entryUSD}亿 × ${p.usdCny} / ${p.hkdCny}`;
+
+  $('r-multiple').textContent    = r.multiple.toFixed(2) + ' x';
+  $('r-multiple-s').textContent  = `${p.targetHKD} ÷ ${r.entryHKD.toFixed(1)} 亿 HKD`;
+
+  const grossEl = $('r-gross');
+  grossEl.textContent = pct(r.grossRet);
+  setColor(grossEl, r.grossRet);
+  $('r-gross-s').textContent  = `IPO折价 ${p.ipoDisc >= 0 ? '+' : ''}${p.ipoDisc}%`;
+
+  const amEl = $('r-after-mgmt');
+  amEl.textContent = pct(r.afterMgmt);
+  setColor(amEl, r.afterMgmt);
+  $('r-after-mgmt-s').textContent = `管理费 ${r.mgmtFee.toFixed(2)} 万元`;
+
+  const netEl = $('r-net');
+  netEl.className = 'r-val lg ' + colorOf(r.netRet);
+  netEl.textContent = pct(r.netRet);
+  $('r-net-s').textContent = `业绩报酬 ${r.perfFee.toFixed(2)} 万元`;
+
+  const irrEl = $('r-irr');
+  irrEl.className = 'r-val lg ' + colorOf(r.irr);
+  irrEl.textContent = pct(r.irr);
+  $('r-irr-s').textContent  = `总周期 ${r.totalMonths} 个月`;
+
+  const profitEl = $('r-profit');
+  profitEl.textContent = r.netProfit.toFixed(2);
+  setColor(profitEl, r.netProfit);
+  $('r-profit-s').textContent = `投入本金 ${p.invest} 万元`;
+
+  const exitEl = $('r-exit');
+  exitEl.textContent = r.totalExit.toFixed(2);
+  setColor(exitEl, r.totalExit - p.invest);
+  $('r-exit-s').textContent = `≈ ${(r.totalExit / 10000).toFixed(4)} 亿元`;
+
+  /* Fee strip */
+  $('fs-mgmt').textContent   = '-' + r.mgmtFee.toFixed(2);
+  $('fs-perf').textContent   = '-' + r.perfFee.toFixed(2);
+  $('fs-months').textContent = r.totalMonths;
+
+  /* Charts & table */
+  renderBench(p.targetHKD);
+  renderScenario(p);
+}
+
+/* ── Boot ── */
+recalc();
+</script>
+</body>
+</html>
